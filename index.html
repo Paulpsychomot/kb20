@@ -366,7 +366,9 @@ const mmss=s=>pad(Math.floor(s/60))+":"+pad(Math.floor(s%60));
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:null};
 function weekStart(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
 const isHome=()=>((draft&&draft.loc)||DB.loc)==="home";
-const kbAlt=()=>isoWeek(backDate?fromYmd(backDate):new Date())%2===1;   // version B une semaine sur deux
+/* version B une semaine sur deux ; un choix manuel (DB.kbv) vaut pour la semaine où il est fait */
+const kbDate=()=>backDate?fromYmd(backDate):new Date();
+const kbAlt=()=>{const d=kbDate();return DB.kbv&&DB.kbv.wk===ymd(weekStart(d))?DB.kbv.v==="B":isoWeek(d)%2===1};
 const exList=l=>SES[l]?SES[l][isHome()?(kbAlt()&&SES[l].home2?"home2":"home"):"gym"]:[];
 const BLK=[{n:"A",rest:90},{n:"B",rest:90},{n:"C",rest:90},{n:"D",rest:60}];
 function exState(ex){
@@ -535,6 +537,7 @@ function renderToday(){
     ${weekBars(planned)}
     <div class="scard"><div class="bigl">${cur}</div><div><div class="fl">${fam.label}${done?" · faite":cur===planned?" · prévue":""}</div><div class="nm">${a.name.replace(" · ","<br>")}</div></div></div>
     ${seg}
+    ${a.kind==="gym"&&DB.loc==="home"?`<div class="seg"><button data-kbv="A" class="${kbAlt()?"":"on"}">Version A</button><button data-kbv="B" class="${kbAlt()?"on":""}">Version B</button></div>`:""}
     ${jobDone?`<div class="card jobdone"><div class="jd">Job done</div><div class="sub">Séance validée aujourd’hui. Repose-toi, c’est du solide.</div></div>`:""}
     ${miss&&miss!==cur?`<div class="card" style="margin-top:12px"><b>${ACT[miss].name}</b> n’a pas encore été faite cette semaine.<button class="btn small fam-btn" data-pick="${miss}" style="margin-top:10px">La faire aujourd’hui</button></div>`:""}
     <div class="card" style="margin-top:12px"><div class="mono" style="color:var(--text)">Phase ${PH[ph.k][0]}${phaseLine(ph)}</div><div class="tiny" style="margin-top:6px">${PH[ph.k][1]}</div></div>${jalonCard(now)}`;
@@ -547,7 +550,7 @@ function renderToday(){
       pill=`<span class="pill rtTxt">--:--</span>`;
       h+=`<h2>Échauffement · 5 min</h2>${numList(WARM)}
       <h2>Séance · ${Math.ceil(exs.length/2)} blocs</h2>
-      <div class="card tiny"><b>Version ${kbAlt()?"B":"A"} cette semaine</b> : les exercices changent une semaine sur deux, les mouvements de base et le renfo fessiers / hanche restent.<br>Dans chaque bloc, tu enchaînes les 2 exercices sans pause : 1 série du premier, 1 série du second, puis tu te reposes. Tu recommences jusqu’au dernier tour, et tu ne passes au bloc suivant qu’une fois le bloc terminé.<br>Le bas du corps est orienté fessiers et stabilité de hanche (gêne côté droit) : si une douleur apparaît, note « Douleur » : l’app baisse la charge.</div>
+      <div class="card tiny"><b>Version ${kbAlt()?"B":"A"} cette semaine</b> : les exercices changent une semaine sur deux (ou choisis avec les boutons ci-dessus), les mouvements de base et le renfo fessiers / hanche restent.<br>Dans chaque bloc, tu enchaînes les 2 exercices sans pause : 1 série du premier, 1 série du second, puis tu te reposes. Tu recommences jusqu’au dernier tour, et tu ne passes au bloc suivant qu’une fois le bloc terminé.<br>Le bas du corps est orienté fessiers et stabilité de hanche (gêne côté droit) : si une douleur apparaît, note « Douleur » : l’app baisse la charge.</div>
       ${[0,1,2,3].filter(b=>exs[b*2]).map(b=>{const pair=exs.slice(b*2,b*2+2),B=BLK[b],tours=Math.max(...pair.map(setsOf));
         return `<div class="blk"><div class="bh"><div><b>Bloc ${B.n}</b> · ${tours} tours<div class="tiny">${pair.map((_,i)=>B.n+(i+1)).join(" puis ")}, puis ${B.rest} s de repos</div></div><button class="btn sec small" data-rt="${B.rest}">Repos ${B.rest} s</button></div>
         <div class="rows">${pair.map((ex,i)=>{const st=exState(ex);return `
@@ -703,6 +706,7 @@ document.addEventListener("click",e=>{
   if(d.tab){tab=d.tab;view="main";render();return}
   if(d.pick){if((CH.run||CH.base>0)&&!confirm("Changer de séance remet le chrono à zéro. Continuer ?"))return;chReset();cur=d.pick;renderToday();return}
   if(d.loc){DB.loc=d.loc;save();renderToday();return}
+  if(d.kbv){DB.kbv={wk:ymd(weekStart(kbDate())),v:d.kbv};save();renderToday();return}
   if(d.rt){rtStart(Number(d.rt));return}
   if(d.gdel){if(confirm("Supprimer cet objectif ?")){DB.goals=DB.goals.filter(g=>g.id!==d.gdel);save();renderCal()}return}
   if(t.id==="gadd"){const nm=$("#g-name").value.trim(),dt=$("#g-date").value;
