@@ -244,6 +244,41 @@ const SES={
    K("hv8","Marche fermier à une main",3,30,secS,20,5,{tip:"Épaules à niveau, ne te penche pas du côté de la KB"})]}
 };
 const ALLEX=Object.fromEntries(Object.values(SES).flatMap(x=>[...x.gym,...x.home,...(x.home2||[])]).map(e=>[e.id,e]));
+/* ---------- Cycle KB « bras + core + trail » : 6 semaines, la 6e allégée ---------- */
+const CYCLE={start:"2026-12-28",weeks:6,bras:[3,3,4,4,5,2]};
+const E=(id,o={})=>({...ALLEX[id],...o});   // reprend un exercice existant (même charge mémorisée)
+const BR={bras:1};
+const CYC={   // paires : A = bas + tirage, B = bras, C = bas avec ouverture de hanche, D = core
+ L:{
+  A:[E("lh3",{sets:4}),E("lh6"),
+     E("hh4",{n:10,...BR}),E("hh5",{n:10,...BR}),
+     K("cl1","Fente latérale (cosaque), KB en goblet",3,8,side,12,1,{leg:1,tip:"Côté droit en premier. Ouvre la hanche, genou dans l’axe du pied, descends sans gêne"}),
+     K("cl2","Développé au sol serré, coude près du corps",3,10,arm,12,1),
+     E("lh10"),E("lh8")],
+  B:[E("lv4",{sets:4}),E("lv2"),
+     E("hv5",{n:10,...BR}),E("hv6",{n:10,...BR}),
+     K("cl3","Squat sumo, pause 2 s en bas",3,10,reps,20,1,{leg:1,tip:"Pieds larges, pointes ouvertes, pousse les genoux vers l’extérieur"}),
+     BW("cl4","Pompes mains serrées",3,8,reps,2),
+     E("lv7"),E("lv8")]},
+ H:{
+  A:[E("hh1"),E("hh2"),
+     K("ch1","Curl alterné en tournant la paume vers le haut",3,10,arm,8,1,BR),
+     E("hv6",{n:10,...BR}),
+     E("hh9"),
+     K("ch2","Squat profond tenu, coudes qui écartent les genoux",3,30,sec,12,5,{leg:1,tip:"Ouvre les hanches sans forcer, talons au sol, dos long"}),
+     E("hh7"),
+     K("ch3","Planche, tirage de la KB d’un côté à l’autre",3,8,side,8,1,{tip:"Bassin immobile, fessiers serrés"})],
+  B:[E("hv1"),E("hv2"),
+     K("ch4","Curl concentré, coude calé contre la cuisse",3,10,arm,8,1,BR),
+     K("ch5","Extension triceps au-dessus de la tête, un bras",3,10,arm,8,1,BR),
+     E("hv7",{tip:"Côté droit en premier. En bas, avance le bassin pour ouvrir la hanche arrière"}),
+     E("hv4"),
+     E("hv8"),
+     K("ch6","Halo à genoux, tour de tête avec la KB",3,8,side,12,1,{tip:"Gainage fort, les côtes ne sortent pas"})]}
+};
+Object.values(CYC).forEach(c=>[...c.A,...c.B].forEach(e=>{ALLEX[e.id]=ALLEX[e.id]||e}));
+function cycleWeek(d){const n=Math.round((weekStart(d)-fromYmd(CYCLE.start))/(7*864e5))+1;return n>=1&&n<=CYCLE.weeks?n:0}
+const WARMC=[WARM[0],WARM[1],"Ouverture de hanche : 5 grandes fentes avec rotation du buste par côté + 6 passages 90/90, sans forcer",WARM[2],WARM[3]];
 const FAT={fresh:"Frais",ok:"Normal",tired:"Fatigué",pain:"Douleur"};
 const FAM={force:{c:"#E8708F",ink:"#1E0F14",label:"FORCE"},endu:{c:"#5FB4E0",ink:"#0C1A24",label:"ENDURANCE"},rugby:{c:"#E6C65E",ink:"#201A08",label:"RUGBY"},repos:{c:"#7E8B9C",ink:"#101418",label:"REPOS"}};
 const FAMOF={L:"force",H:"force",A:"force",B:"force",C:"force",Z:"endu",Y:"endu",T:"endu",F:"endu",V:"endu",B:"endu",R:"rugby",M:"repos"};
@@ -368,8 +403,8 @@ function weekStart(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate())
 const isHome=()=>((draft&&draft.loc)||DB.loc)==="home";
 /* version B une semaine sur deux ; un choix manuel (DB.kbv) vaut pour la semaine où il est fait */
 const kbDate=()=>backDate?fromYmd(backDate):new Date();
-const kbAlt=()=>{const d=kbDate();return DB.kbv&&DB.kbv.wk===ymd(weekStart(d))?DB.kbv.v==="B":isoWeek(d)%2===1};
-const exList=l=>SES[l]?SES[l][isHome()?(kbAlt()&&SES[l].home2?"home2":"home"):"gym"]:[];
+const kbAlt=()=>{const d=kbDate();const cw=cycleWeek(d);return DB.kbv&&DB.kbv.wk===ymd(weekStart(d))?DB.kbv.v==="B":cw?cw%2===0:isoWeek(d)%2===1};
+const exList=l=>SES[l]?(isHome()&&CYC[l]&&cycleWeek(kbDate())?CYC[l][kbAlt()?"B":"A"]:SES[l][isHome()?(kbAlt()&&SES[l].home2?"home2":"home"):"gym"]):[];
 const BLK=[{n:"A",rest:90},{n:"B",rest:90},{n:"C",rest:90},{n:"D",rest:60}];
 function exState(ex){
   let s=DB.st[ex.id];
@@ -387,7 +422,7 @@ function phase(d=new Date()){
 }
 const PH={base:["Base","Force et volume à fond, jambes incluses, + endurance"],spe:["Spécifique","Jambes en maintien (−1 série), priorité aux sorties longues"],aff:["Affûtage","Volume réduit : arrive frais sur la course"],rec:["Récupération","Semaine légère après ta course : tout en facile, jambes au repos"]};
 const phaseLine=p=>p.goal?(p.k==="rec"?" · après "+p.goal.name:" · "+p.goal.name+" dans "+p.w+" sem."):"";
-function setsOf(ex){const p=phase().k;if(p==="rec")return Math.max(2,ex.sets-1);if(p==="spe"&&ex.leg)return Math.max(2,ex.sets-1);if(p==="aff")return ex.leg?2:Math.max(2,ex.sets-1);return ex.sets}
+function setsOf(ex){const cw=cycleWeek(kbDate());if(cw&&ex.bras)return CYCLE.bras[cw-1];if(cw===CYCLE.weeks&&isHome())return Math.max(2,ex.sets-1);const p=phase().k;if(p==="rec")return Math.max(2,ex.sets-1);if(p==="spe"&&ex.leg)return Math.max(2,ex.sets-1);if(p==="aff")return ex.leg?2:Math.max(2,ex.sets-1);return ex.sets}
 const loadLabel=ex=>{const s=exState(ex);if(ex.gym)return s.kg==null?"Charge ?":s.kg+" kg";return ex.lad?ex.lad[s.idx]+" kg":"Poids du corps"};
 const volLabel=ex=>setsOf(ex)+" × "+ex.fmt(ex.n+(ex.gym?0:exState(ex).bonus*ex.step));
 
@@ -548,9 +583,10 @@ function renderToday(){
     if(!home)h+=`<div class="card" style="margin-top:14px"><div style="font-weight:800;font-size:18px">Séance avec ton coach</div><div class="sub" style="margin-top:2px">Appuie sur « Terminer la séance » quand c’est fait.</div></div>`;
     else{
       pill=`<span class="pill rtTxt">--:--</span>`;
-      h+=`<h2>Échauffement · 5 min</h2>${numList(WARM)}
+      const cw=cycleWeek(new Date());
+      h+=`<h2>Échauffement · ${cw?8:5} min</h2>${numList(cw?WARMC:WARM)}
       <h2>Séance · ${Math.ceil(exs.length/2)} blocs</h2>
-      <div class="card tiny"><b>Version ${kbAlt()?"B":"A"} cette semaine</b> : les exercices changent une semaine sur deux (ou choisis avec les boutons ci-dessus), les mouvements de base et le renfo fessiers / hanche restent.<br>Dans chaque bloc, tu enchaînes les 2 exercices sans pause : 1 série du premier, 1 série du second, puis tu te reposes. Tu recommences jusqu’au dernier tour, et tu ne passes au bloc suivant qu’une fois le bloc terminé.<br>Le bas du corps est orienté fessiers et stabilité de hanche (gêne côté droit) : si une douleur apparaît, note « Douleur » : l’app baisse la charge.</div>
+      <div class="card tiny"><b>Version ${kbAlt()?"B":"A"} cette semaine</b> : les exercices changent une semaine sur deux (ou choisis avec les boutons ci-dessus).<br>${cw?`<b>Cycle bras, core et trail · semaine ${cw} / ${CYCLE.weeks}</b> : bloc B (bras) en ${CYCLE.bras[cw-1]} tours${cw===CYCLE.weeks?", semaine allégée":", on monte à 5 tours en semaine 5"}.<br>`:""}Dans chaque bloc, tu enchaînes les 2 exercices sans pause : 1 série du premier, 1 série du second, puis tu te reposes. Tu recommences jusqu’au dernier tour, et tu ne passes au bloc suivant qu’une fois le bloc terminé.<br>Le bas du corps est orienté fessiers et stabilité de hanche (gêne côté droit) : si une douleur apparaît, note « Douleur » : l’app baisse la charge.</div>
       ${[0,1,2,3].filter(b=>exs[b*2]).map(b=>{const pair=exs.slice(b*2,b*2+2),B=BLK[b],tours=Math.max(...pair.map(setsOf));
         return `<div class="blk"><div class="bh"><div><b>Bloc ${B.n}</b> · ${tours} tours<div class="tiny">${pair.map((_,i)=>B.n+(i+1)).join(" puis ")}, puis ${B.rest} s de repos</div></div><button class="btn sec small" data-rt="${B.rest}">Repos ${B.rest} s</button></div>
         <div class="rows">${pair.map((ex,i)=>{const st=exState(ex);return `
