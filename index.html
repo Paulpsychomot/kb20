@@ -124,6 +124,7 @@ textarea{min-height:90px;resize:vertical}
 .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .dow{text-align:center;font-family:var(--mono);font-size:12px;color:var(--muted);padding:4px 0}
 .day{aspect-ratio:1;border-radius:10px;border:2px solid transparent;color:var(--text);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;font-weight:600;min-height:44px;padding:0}
+.day{position:relative}
 .day.empty{background:none}
 .day.today{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--text)}
 .day.sel{border-color:var(--sc,var(--text))}
@@ -154,6 +155,7 @@ textarea{min-height:90px;resize:vertical}
 <nav class="tabs" id="tabs">
   <button data-tab="today"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Aujourd’hui</button>
   <button data-tab="cal"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendrier</button>
+  <button data-tab="bonus"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Bonus</button>
 </nav>
 
 <script>
@@ -663,6 +665,87 @@ function validate(){
   render();
 }
 
+/* ---------- Bonus / finisher : 1 exercice par minute ---------- */
+const BON={   // [nom, consigne, 1 = changer de côté à mi-temps]
+  bras:{label:"Bras",code:"H",work:40,pool:[
+    ["Curl marteau","KB 8 ou 12 · une KB à deux mains, ou bras alternés"],
+    ["Extension triceps au-dessus de la tête","KB 8 ou 12, coudes serrés"],
+    ["Curl KB tenue par les cornes","KB 12, coudes collés au corps"],
+    ["Pompes mains serrées","Sur les genoux si besoin"],
+    ["Curl alterné, paume vers le haut","KB 8, lent à la descente"],
+    ["Extension triceps allongé au sol","KB 8 ou 12, coudes fixes"],
+    ["Curl concentré","KB 8 ou 12, coude calé contre la cuisse",1],
+    ["Développé au sol serré","KB 12, coude près du corps",1]]},
+  core:{label:"Core",code:"L",work:40,pool:[
+    ["Planche","Fessiers serrés, respire"],
+    ["Dead bug","Bas du dos au sol, lent"],
+    ["Planche latérale","Côté droit en premier",1],
+    ["Roue à abdos, à genoux","Sans creuser le dos. Pas de roue : planche avec allongement des bras"],
+    ["Suitcase hold","KB 12 ou 20, debout sans pencher",1],
+    ["Bird dog","Bras et jambe opposés, bassin immobile"],
+    ["Hollow hold","Jambes pliées si le bas du dos décolle"],
+    ["Halo à genoux","KB 8 ou 12, côtes rentrées",1]]},
+  mob:{label:"Mobilité & étirements",code:"M",work:60,pool:[
+    ["Fléchisseur de hanche à genoux","Bassin rentré, avance doucement",1],
+    ["Figure 4 allongé (fessier, piriforme)","Sans forcer, arrête si ça irradie",1],
+    ["Passages 90/90","Tourne les genoux d’un côté à l’autre, lentement"],
+    ["Grande fente avec rotation du buste","Ouvre le bras vers le ciel",1],
+    ["Squat profond tenu","Talons au sol, coudes qui écartent les genoux"],
+    ["Ischios allongé, avec la corde à sauter","Jambe tendue, corde sous le pied",1],
+    ["Mollets contre un mur","Jambe arrière tendue puis pliée",1],
+    ["Posture de l’enfant","Bras loin devant, respire"],
+    ["Ouverture thoracique couché sur le côté","Genoux pliés, le bras du dessus s’ouvre",1],
+    ["Grenouille","Genoux écartés, recule le bassin en douceur"]]}
+};
+const BX={min:10,obj:"core",off:0,run:false,start:0,base:0,i:null,last:-1};
+const bxList=()=>{const o=BON[BX.obj],n=o.pool.length,d=Math.floor(Date.now()/864e5);return Array.from({length:BX.min},(_,i)=>o.pool[(d+BX.off+i)%n])};
+const bxEl=()=>BX.base+(BX.run?(Date.now()-BX.start)/1000:0);
+function bxPause(){if(BX.run){BX.base=bxEl();BX.run=false}clearInterval(BX.i)}
+function bxReset(){bxPause();BX.base=0;BX.last=-1}
+function bxTick(){
+  const o=BON[BX.obj],total=BX.min*60,el=Math.min(bxEl(),total),end=el>=total,i=Math.min(Math.floor(el/60),BX.min-1),sec=el-i*60,list=bxList();
+  const work=sec<o.work,left=Math.ceil(work?o.work-sec:60-sec),ex=list[i];
+  if(BX.run){
+    const sig=Math.floor(el);
+    if(sig!==BX.last){BX.last=sig;const s=sig%60;
+      if(end){bxPause();beep(1200,.3);setTimeout(()=>beep(1200,.5),400);buzz([200,100,300])}
+      else if(s===0){beep(1200,.4);buzz(200)}
+      else if(s===o.work){beep(500,.4);buzz(100)}
+      else if(ex[2]&&s===o.work/2){beep(900,.15);setTimeout(()=>beep(900,.15),200)}
+      else if(left<=3)beep(600,.08,.25)}
+  }
+  const set=(id,v)=>{const e=$(id);if(e)e.textContent=v};
+  set("#bxclk",end?"Fini":el===0&&!BX.run?mmss(total):String(left));
+  set("#bxname",end?"Bravo":ex[0]);
+  set("#bxsub",end?"Valide ton bonus ci-dessous":!work?"Repos · ensuite : "+(list[i+1]?list[i+1][0]:"fin"):ex[2]?(sec<o.work/2?"Premier côté":"Autre côté"):"Minute "+(i+1)+" / "+BX.min);
+  const b=$("#bxbar");if(b)b.style.width=el/total*100+"%";
+  set("#bxgo",BX.run?"Pause":el>0&&!end?"Reprendre":"Démarrer");
+  document.querySelectorAll("[data-bxrow]").forEach(r=>r.style.opacity=el>0&&Number(r.dataset.bxrow)<i?".4":"1");
+}
+function bxToggle(){
+  if(BX.run)bxPause();
+  else{if(BX.base>=BX.min*60)bxReset();BX.run=true;BX.start=Date.now();clearInterval(BX.i);BX.i=setInterval(bxTick,200);if(BX.base===0)beep(1200,.3)}
+  bxTick();
+}
+function renderBonus(){
+  rtStop();
+  const o=BON[BX.obj],today=ymd(new Date()),done=(DB.extra||[]).filter(x=>x.date===today);
+  $("#app").innerHTML=`<div class="fam" style="${famStyle(o.code)}">
+  <h1>Bonus</h1><p class="sub">Un finisher ou une séance en plus, quand tu as le temps.</p>
+  <h2>Durée</h2><div class="pick">${[5,10,15,20].map(m=>`<button data-bxm="${m}" class="${BX.min===m?"on":""}">${m} min</button>`).join("")}</div>
+  <h2>Objectif</h2><div class="seg">${Object.entries(BON).map(([k,v])=>`<button data-bxo="${k}" class="${BX.obj===k?"on":""}">${v.label}</button>`).join("")}</div>
+  <div class="live" style="margin-top:18px"><div class="tiny" id="bxname" style="font-size:19px;font-weight:800;color:var(--text)"></div><div class="bigclock" id="bxclk"></div><div class="tiny" id="bxsub"></div>
+    <div class="pbar"><i id="bxbar"></i></div><div class="chrow"><button class="btn small fam-btn" id="bxgo">Démarrer</button><button class="btn sec small" id="bxrst">↺</button></div></div>
+  <h2>Au programme</h2>
+  <div class="tiny">${BX.obj==="mob"?"1 minute par position. Aux deux bips, change de côté.":"Chaque minute : 40 s d’effort, 20 s de repos. Aux deux bips, change de côté."}</div>
+  <div class="rows">${bxList().map((x,i)=>`<div class="row2" data-bxrow="${i}"><span class="num">${pad(i+1)}</span><div class="t"><div class="name">${x[0]}</div><div class="tiny">${x[1]}</div></div></div>`).join("")}</div>
+  <button class="btn sec small" id="bxmix" style="margin-top:10px;width:100%">Autres exercices</button>
+  <button class="btn fam-btn" id="bxval" style="margin-top:14px;justify-content:center">J’ai fait ce bonus</button>
+  ${done.length?`<div class="tiny" style="margin-top:8px">Aujourd’hui : ${done.map(x=>x.dur+" min "+BON[x.obj].label.toLowerCase()).join(" · ")}</div>`:""}
+  </div>`;
+  bxTick();
+}
+
 /* ---------- Calendrier ---------- */
 function detailOf(h){
   const a=ACT[h.letter],name=a?a.name:(LEG[h.letter]||h.letter);
@@ -688,14 +771,14 @@ function renderCal(){
   let cells="";
   for(let i=0;i<off;i++)cells+=`<div class="day empty"></div>`;
   for(let d=1;d<=days;d++){
-    const k=calY+"-"+pad(calM+1)+"-"+pad(d),hs=by[k]||[];
-    cells+=`<button class="day ${k===today?"today":""} ${k===selDay?"sel":""}" data-day="${k}" style="--sc:${famille(hs.length?hs[0].letter:planFor(fromYmd(k))).c}">${d}${hs.length?`<span class="l">${hs.map(x=>{const f=famille(x.letter);return `<i style="background:${f.c};color:${f.ink}">${x.letter}</i>`}).join("")}</span>`:(DB.goals.some(g=>g.date===k)?`<span class="pl" style="color:var(--brand)">OBJ.</span>`:k>=today&&LBL[planFor(fromYmd(k))]?`<span class="pl">${LBL[planFor(fromYmd(k))]}</span>`:"")}</button>`;
+    const k=calY+"-"+pad(calM+1)+"-"+pad(d),hs=by[k]||[],xs=(DB.extra||[]).filter(x=>x.date===k);
+    cells+=`<button class="day ${k===today?"today":""} ${k===selDay?"sel":""}" data-day="${k}" style="--sc:${famille(hs.length?hs[0].letter:planFor(fromYmd(k))).c}">${d}${xs.length?`<small style="position:absolute;top:1px;right:4px;font-weight:900;font-size:13px">+</small>`:""}${hs.length?`<span class="l">${hs.map(x=>{const f=famille(x.letter);return `<i style="background:${f.c};color:${f.ink}">${x.letter}</i>`}).join("")}</span>`:(DB.goals.some(g=>g.date===k)?`<span class="pl" style="color:var(--brand)">OBJ.</span>`:k>=today&&LBL[planFor(fromYmd(k))]?`<span class="pl">${LBL[planFor(fromYmd(k))]}</span>`:"")}</button>`;
   }
   let detail="";
   if(selDay){
     const hs=by[selDay]||[];
     detail=`<h2>${fromYmd(selDay).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})}</h2><div class="card detail">`+
-      (hs.length?hs.map(detailOf).join(""):`<div class="tiny">${selDay>=today?"Prévu : "+TXT[planFor(fromYmd(selDay))]+".":"Aucune séance ce jour-là."}</div>`)+`</div>`+
+      (DB.extra||[]).filter(x=>x.date===selDay).map(x=>`<div><b>Bonus ${BON[x.obj].label.toLowerCase()}</b> · ${x.dur} min</div>`).join("")+(hs.length?hs.map(detailOf).join(""):`<div class="tiny">${selDay>=today?"Prévu : "+TXT[planFor(fromYmd(selDay))]+".":"Aucune séance ce jour-là."}</div>`)+`</div>`+
       (selDay<=today?`<button class="btn sec small" data-addpast="1" style="margin-top:10px;justify-content:center">${addOpen?"Annuler":"+ Ajouter une séance ce jour-là"}</button>`+
         (addOpen?`<div class="addp">${["L","H","Z","Y","F","T","B","V","R"].map(l=>`<button class="btn sec small" data-bf="${l}" style="justify-content:center;--fc:${famille(l).c}">${ACT[l].short||ACT[l].name}</button>`).join("")}</div>`:""):"");
   }
@@ -703,6 +786,7 @@ function renderCal(){
   $("#app").innerHTML=`<h1>Calendrier</h1>
   <div class="week"><span>Essentiels (renfo ×2 + rugby)</span><b style="color:${ess>=3?"var(--brand)":"var(--text)"}">${ess} / 3</b></div>
   <div class="week"><span>Courses cette semaine</span><b>+${bonus}</b></div>
+  <div class="week"><span>Bonus cette semaine</span><b>${(DB.extra||[]).filter(x=>fromYmd(x.date)>=weekStart(new Date())).reduce((a,x)=>a+x.dur,0)} min</b></div>
   <div class="cal-nav"><button data-m="-1" aria-label="Mois précédent">‹</button><b>${label}</b><button data-m="1" aria-label="Mois suivant">›</button></div>
   <div class="grid">${["L","M","M","J","V","S","D"].map(x=>`<div class="dow">${x}</div>`).join("")}${cells}</div>
   <div class="legendf">${Object.values(FAM).map(f=>`<span><i style="background:${f.c}"></i>${f.label}</span>`).join("")}</div>
@@ -733,14 +817,19 @@ function renderCal(){
 function render(){
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   $("#tabs").classList.toggle("hide",view==="finish");
-  $("#app").classList.toggle("has-hero",view!=="finish"&&tab!=="cal");
-  if(view==="finish")renderFinish();else if(tab==="cal")renderCal();else renderToday();
+  $("#app").classList.toggle("has-hero",view!=="finish"&&tab==="today");
+  if(view==="finish")renderFinish();else if(tab==="cal")renderCal();else if(tab==="bonus")renderBonus();else renderToday();
   window.scrollTo(0,0);
 }
 document.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;
   const d=t.dataset;
-  if(d.tab){tab=d.tab;view="main";render();return}
+  if(d.tab){if(d.tab!=="bonus")bxPause();tab=d.tab;view="main";render();return}
+  if(d.bxm||d.bxo){if(BX.base>0||BX.run){if(!confirm("Changer remet le minuteur à zéro. Continuer ?"))return}bxReset();if(d.bxm)BX.min=Number(d.bxm);else BX.obj=d.bxo;renderBonus();return}
+  if(t.id==="bxgo"){bxToggle();return}
+  if(t.id==="bxrst"){bxReset();bxTick();return}
+  if(t.id==="bxmix"){bxReset();BX.off+=3;renderBonus();return}
+  if(t.id==="bxval"){(DB.extra=DB.extra||[]).push({date:ymd(new Date()),ts:Date.now(),dur:BX.min,obj:BX.obj});save();bxReset();renderBonus();return}
   if(d.pick){if((CH.run||CH.base>0)&&!confirm("Changer de séance remet le chrono à zéro. Continuer ?"))return;chReset();cur=d.pick;renderToday();return}
   if(d.loc){DB.loc=d.loc;save();renderToday();return}
   if(d.kbv){DB.kbv={wk:ymd(weekStart(kbDate())),v:d.kbv};save();renderToday();return}
