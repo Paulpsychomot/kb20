@@ -202,7 +202,7 @@ function planFor(d){
   return"T";
 }
 const ESSENTIAL=["L","H","R"];
-const WARM=["5 min vélo, rameur ou marche rapide","Mobilité hanches, chevilles, épaules","Activation fessiers : 2 × 10 ponts fessiers + 2 × 12 levées de jambe couché sur le côté (droite en premier)","2 séries d’approche sur le 1er exercice"];
+const WARM=["5 min corde à sauter : 30 s de petits sauts, 30 s de repos (vélo ou marche si le mollet ou la hanche tire)","Mobilité hanches, chevilles, épaules","Activation fessiers : 2 × 10 ponts fessiers + 2 × 12 levées de jambe couché sur le côté (droite en premier)","2 séries d’approche sur le 1er exercice"];
 const SES={
  L:{gym:[],
   home:[
@@ -248,18 +248,19 @@ const ALLEX=Object.fromEntries(Object.values(SES).flatMap(x=>[...x.gym,...x.home
 const CYCLE={start:"2026-12-28",weeks:6,bras:[3,3,4,4,5,2]};
 const E=(id,o={})=>({...ALLEX[id],...o});   // reprend un exercice existant (même charge mémorisée)
 const BR={bras:1};
+const ROUE=BW("roue","Roue à abdos, à genoux",3,6,reps,1,{tip:"Fessiers serrés, dos rond léger. Va seulement aussi loin que le bas du dos ne se creuse pas"});
 const CYC={   // paires : A = bas + tirage, B = bras, C = bas avec ouverture de hanche, D = core
  L:{
   A:[E("lh3",{sets:4}),E("lh6"),
      E("hh4",{n:10,...BR}),E("hh5",{n:10,...BR}),
      K("cl1","Fente latérale (cosaque), KB en goblet",3,8,side,12,1,{leg:1,tip:"Côté droit en premier. Ouvre la hanche, genou dans l’axe du pied, descends sans gêne"}),
      K("cl2","Développé au sol serré, coude près du corps",3,10,arm,12,1),
-     E("lh10"),E("lh8")],
+     E("lh10"),ROUE],
   B:[E("lv4",{sets:4}),E("lv2"),
      E("hv5",{n:10,...BR}),E("hv6",{n:10,...BR}),
      K("cl3","Squat sumo, pause 2 s en bas",3,10,reps,20,1,{leg:1,tip:"Pieds larges, pointes ouvertes, pousse les genoux vers l’extérieur"}),
      BW("cl4","Pompes mains serrées",3,8,reps,2),
-     E("lv7"),E("lv8")]},
+     E("lv7"),ROUE]},
  H:{
   A:[E("hh1"),E("hh2"),
      K("ch1","Curl alterné en tournant la paume vers le haut",3,10,arm,8,1,BR),
